@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本語 副詞クイズ (50問) - Japanese Adverb Quiz</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Google Fonts: Inter & Noto Sans JP -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+        }
+        .jp-text {
+            font-family: 'Noto Sans JP', 'Inter', sans-serif;
+        }
+        /* Hide furigana when toggled off */
+        body.hide-furigana rt {
+            display: none;
+        }
+        ruby rt {
+            font-size: 0.65em;
+            color: #6366f1;
+            font-weight: 500;
+            user-select: none;
+        }
+        /* Custom scrollbar for question navigator */
+        .custom-scroll::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 text-white w-9 h-9 rounded-xl flex items-center justify-center font-bold text-lg shadow-sm">
+                    副
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">日本語 副詞クイズ</h1>
+                    <p class="text-xs text-slate-500">Japanese Adverb Practice • Nepali Explanations</p>
+                </div>
+            </div>
+
+            <!-- Controls: Furigana Toggle & Section Filter -->
+            <div class="flex items-center flex-wrap gap-2">
+                <button id="furiganaToggle" onclick="toggleFurigana()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100">
+                    <span>ふりがな:</span>
+                    <span id="furiganaStatus" class="font-bold">ON</span>
+                </button>
+
+                <select id="sectionFilter" onchange="applyFilter()" class="text-xs sm:text-sm bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="all">All (1–50)</option>
+                    <option value="part1">Part 1 (1–25)</option>
+                    <option value="part2">Part 2 (26–50)</option>
+                </select>
+
+                <button onclick="shuffleQuiz()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition">
+                    Shuffle
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-slate-100 h-1.5">
+            <div id="progressBar" class="bg-indigo-600 h-1.5 transition-all duration-300" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 flex flex-col gap-5">
+
+        <!-- Quiz View -->
+        <div id="quizView" class="flex flex-col gap-5">
+            <!-- Status Bar -->
+            <div class="flex items-center justify-between text-xs sm:text-sm font-medium text-slate-600 bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-sm">
+                <div id="questionCounter" class="font-bold text-indigo-700">Question 1 of 50</div>
+                <div class="flex items-center gap-4">
+                    <span class="text-emerald-600">Correct: <strong id="scoreCorrect">0</strong></span>
+                    <span class="text-rose-600">Wrong: <strong id="scoreWrong">0</strong></span>
+                </div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+                <div class="flex items-center justify-between mb-3">
+                    <span id="questionBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Q1</span>
+                    <span id="partBadge" class="text-xs font-medium text-slate-400">Part 1</span>
+                </div>
+
+                <!-- Sentence -->
+                <div id="questionText" class="jp-text text-lg sm:text-2xl font-medium text-slate-900 leading-relaxed sm:leading-loose mb-6">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <!-- Options Grid -->
+                <div id="optionsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <!-- Feedback & Nepali Explanation Banner (Shown after answering) -->
+                <div id="feedbackBanner" class="hidden mt-6 p-4 sm:p-5 rounded-xl border">
+                    <div id="feedbackTitle" class="font-bold text-sm sm:text-base mb-3"></div>
+                    <div id="nepaliExplanations" class="space-y-2 text-sm">
+                        <!-- Nepali meanings for all 4 options -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="flex items-center justify-between gap-3">
+                <button id="prevBtn" onclick="prevQuestion()" class="px-5 py-2.5 rounded-xl font-semibold text-sm bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
+                    ← Previous
+                </button>
+
+                <button id="finishBtn" onclick="showResults()" class="hidden px-5 py-2.5 rounded-xl font-semibold text-sm bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">
+                    View Results
+                </button>
+
+                <button id="nextBtn" onclick="nextQuestion()" class="px-5 py-2.5 rounded-xl font-semibold text-sm bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
+                    Next →
+                </button>
+            </div>
+
+            <!-- Question Navigator Grid -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+                <div class="flex items-center justify-between mb-2.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Question Navigator</h3>
+                    <div class="flex items-center gap-3 text-[11px] text-slate-500">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Correct</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span> Wrong</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-200 inline-block"></span> Unanswered</span>
+                    </div>
+                </div>
+                <div id="navigatorGrid" class="grid grid-cols-10 sm:grid-cols-10 md:grid-cols-12 gap-1.5 max-h-40 overflow-y-auto custom-scroll p-0.5">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Results View -->
+        <div id="resultsView" class="hidden flex flex-col gap-5">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center">
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">Quiz Complete!</h2>
+                <p class="text-slate-500 text-sm mb-6">Here is your performance summary.</p>
+
+                <div class="flex justify-center items-center gap-6 sm:gap-10 mb-8">
+                    <div>
+                        <div id="finalScore" class="text-4xl sm:text-5xl font-extrabold text-indigo-600">0/50</div>
+                        <div class="text-xs font-semibold text-slate-500 uppercase mt-1">Score</div>
+                    </div>
+                    <div class="h-12 w-px bg-slate-200"></div>
+                    <div>
+                        <div id="finalPercent" class="text-4xl sm:text-5xl font-extrabold text-emerald-600">0%</div>
+                        <div class="text-xs font-semibold text-slate-500 uppercase mt-1">Accuracy</div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-3 flex-wrap">
+                    <button onclick="restartQuiz()" class="px-6 py-2.5 rounded-xl font-semibold text-sm bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
+                        Restart Quiz
+                    </button>
+                    <button onclick="backToQuiz()" class="px-6 py-2.5 rounded-xl font-semibold text-sm bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-sm">
+                        Back to Questions
+                    </button>
+                </div>
+            </div>
+
+            <!-- Detailed Review List -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 bg-slate-50">
+                    <h3 class="font-bold text-slate-800">Detailed Review (विस्तृत समीक्षा)</h3>
+                </div>
+                <div id="reviewList" class="divide-y divide-slate-200">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="text-center py-4 text-xs text-slate-400">
+        Japanese Adverb Quiz • 50 Questions with Furigana & Nepali Explanations
+    </footer>
+
+    <script>
+        // Nepali meanings dictionary for every adverb option
+        const ADVERB_NEPALI = {
+            "単に": "केवल / मात्र (simply / merely)",
+            "さらに": "झन् / अझै / थप (furthermore / even more)",
+            "とっくに": "पहिल्यै / उहिल्यै (long ago / already)",
+            "せめて": "कम्तीमा / त्यति नभए पनि (at least)",
+            "しばしば": "प्रायः / पटक-पटक (frequently / often)",
+            "事前に": "पहिले नै / अग्रिम (in advance / beforehand)",
+            "至急": "तुरुन्तै / अति जरुरी (urgently / as soon as possible)",
+            "当分": "केही समयका लागि / तत्काललाई (for the time being)",
+            "自然に": "स्वाभाविक रूपमा / आफै (naturally)",
+            "たまたま": "संयोगले / अचानक (by chance / accidentally)",
+            "即座に": "तुरुन्तै / एकैछिनमा (immediately / instantly)",
+            "たっぷり": "प्रशस्त / टन्न (plenty / generously)",
+            "近々": "छिट्टै / नजिकैको भविष्यमा (soon / before long)",
+            "直に": "सिधै / प्रत्यक्ष रूपमा (directly / in person)",
+            "常に": "सधैं / निरन्तर (always / constantly)",
+            "だいぶ": "धेरै / निकै (considerably / quite a lot)",
+            "存分に": "धीत मर्ने गरी / पूरा मनले (to one's heart's content)",
+            "実に": "साँच्चै / वास्तवमै (truly / indeed)",
+            "たびたび": "बारम्बार / पटक-पटक (repeatedly / often)",
+            "鮮明に": "स्पष्ट रूपमा / छर्लङ्ग (vividly / clearly)",
+            "それなりに": "त्यसै अनुसार / ठीकै / आफ्नै तरिकाले (in its own way / reasonably)",
+            "直ちに": "तुरुन्तै / अविलम्ब (immediately / right away)",
+            "ちなみに": "प्रसंगवश / त्यसो त (by the way)",
+            "着々と": "निरन्तर र योजनाबद्ध रूपमा (steadily)"
+        };
+
+        // Simple Kanji -> Furigana mapping for sentence display
+        const FURIGANA_MAP = [
+            ["日本語", "<ruby>日本語<rt>にほんご</rt></ruby>"],
+            ["会話力", "<ruby>会話力<rt>かいわりょく</rt></ruby>"],
+            ["会話", "<ruby>会話<rt>かいわ</rt></ruby>"],
+            ["勉強方法", "<ruby>勉強方法<rt>べんきょうほうほう</rt></ruby>"],
+            ["勉強", "<ruby>勉強<rt>べんきょう</rt></ruby>"],
+            ["練習", "<ruby>練習<rt>れんしゅう</rt></ruby>"],
+            ["時間", "<ruby>時間<rt>じかん</rt></ruby>"],
+            ["会議", "<ruby>会議<rt>かいぎ</rt></ruby>"],
+            ["資料", "<ruby>資料<rt>しりょう</rt></ruby>"],
+            ["届いて", "<ruby>届<rt>とど</rt></ruby>いて"],
+            ["申し訳", "<ruby>申<rt>もう</rt></ruby>し<ruby>訳<rt>わけ</rt></ruby>"],
+            ["送って", "<ruby>送<rt>おく</rt></ruby>って"],
+            ["最初", "<ruby>最初<rt>さいしょ</rt></ruby>"],
+            ["難しかった", "<ruby>難<rt>むずか</rt></ruby>しかった"],
+            ["毎日", "<ruby>毎日<rt>まいにち</rt></ruby>"],
+            ["少し", "<ruby>少<rt>すこ</rt></ruby>し"],
+            ["地域", "<ruby>地域<rt>ちいき</rt></ruby>"],
+            ["運転", "<ruby>運転<rt>うんてん</rt></ruby>"],
+            ["注意", "<ruby>注意<rt>ちゅうい</rt></ruby>"],
+            ["必要", "<ruby>必要<rt>ひつよう</rt></ruby>"],
+            ["情報", "<ruby>情報<rt>じょうほう</rt></ruby>"],
+            ["担当者", "<ruby>担当者<rt>たんとうしゃ</rt></ruby>"],
+            ["当日", "<ruby>当日<rt>とうじつ</rt></ruby>"],
+            ["混乱", "<ruby>混乱<rt>こんらん</rt></ruby>"],
+            ["参加者", "<ruby>参加者<rt>さんかしゃ</rt></ruby>"],
+            ["集合場所", "<ruby>集合場所<rt>しゅうごうばしょ</rt></ruby>"],
+            ["初めて", "<ruby>初<rt>はじ</rt></ruby>めて"],
+            ["色使い", "<ruby>色使<rt>いろづか</rt></ruby>い"],
+            ["美しさ", "<ruby>美<rt>うつく</rt></ruby>しさ"],
+            ["感動", "<ruby>感動<rt>かんどう</rt></ruby>"],
+            ["忙しくて", "<ruby>忙<rt>いそが</rt></ruby>しくて"],
+            ["旅行", "<ruby>旅行<rt>りょこう</rt></ruby>"],
+            ["一日", "<ruby>一日<rt>いちにち</rt></ruby>"],
+            ["休み", "<ruby>休<rt>やす</rt></ruby>み"],
+            ["子供", "<ruby>子供<rt>こども</rt></ruby>"],
+            ["事故", "<ruby>事故<rt>じこ</rt></ruby>"],
+            ["光景", "<ruby>光景<rt>こうけい</rt></ruby>"],
+            ["記憶", "<ruby>記憶<rt>きおく</rt></ruby>"],
+            ["残って", "<ruby>残<rt>のこ</rt></ruby>って"],
+            ["質問", "<ruby>質問<rt>しつもん</rt></ruby>"],
+            ["意味", "<ruby>意味<rt>いみ</rt></ruby>"],
+            ["理解", "<ruby>理解<rt>りかい</rt></ruby>"],
+            ["答え", "<ruby>答<rt>こた</rt></ruby>え"],
+            ["仕事", "<ruby>仕事<rt>しごと</rt></ruby>"],
+            ["完璧", "<ruby>完璧<rt>かんぺき</rt></ruby>"],
+            ["工夫", "<ruby>工夫<rt>くふう</rt></ruby>"],
+            ["進めて", "<ruby>進<rt>すす</rt></ruby>めて"],
+            ["久しぶり", "<ruby>久<rt>ひさ</rt></ruby>しぶり"],
+            ["休暇", "<ruby>休暇<rt>きゅうか</rt></ruby>"],
+            ["忘れて", "<ruby>忘<rt>わす</rt></ruby>れて"],
+            ["楽しみ", "<ruby>楽<rt>たの</rt></ruby>しみ"],
+            ["楽しみ", "<ruby>楽<rt>たの</rt></ruby>しみ"],
+            ["地震", "<ruby>地震<rt>じしん</rt></ruby>"],
+            ["発生", "<ruby>発生<rt>はっせい</rt></ruby>"],
+            ["場合", "<ruby>場合<rt>ばあい</rt></ruby>"],
+            ["係員", "<ruby>係員<rt>かかりいん</rt></ruby>"],
+            ["指示", "<ruby>指示<rt>しじ</rt></ruby>"],
+            ["従って", "<ruby>従<rt>したが</rt></ruby>って"],
+            ["建物", "<ruby>建物<rt>たてもの</rt></ruby>"],
+            ["避難", "<ruby>避難<rt>ひなん</rt></ruby>"],
+            ["料理", "<ruby>料理<rt>りょうり</rt></ruby>"],
+            ["仕上げる", "<ruby>仕上<rt>しあ</rt></ruby>げる"],
+            ["約束", "<ruby>約束<rt>やくそく</rt></ruby>"],
+            ["遅れる", "<ruby>遅<rt>おく</rt></ruby>れる"],
+            ["今回", "<ruby>今回<rt>こんかい</rt></ruby>"],
+            ["遅刻", "<ruby>遅刻<rt>ちこく</rt></ruby>"],
+            ["昨日", "<ruby>昨日<rt>きのう</rt></ruby>"],
+            ["高校時代", "<ruby>高校時代<rt>こうこうじだい</rt></ruby>"],
+            ["友人", "<ruby>友人<rt>ゆうじん</rt></ruby>"],
+            ["喫茶店", "<ruby>喫茶店<rt>きっさてん</rt></ruby>"],
+            ["反対", "<ruby>反対<rt>はんたい</rt></ruby>"],
+            ["値段", "<ruby>値段<rt>ねだん</rt></ruby>"],
+            ["高い", "<ruby>高<rt>たか</rt></ruby>い"],
+            ["理由", "<ruby>理由<rt>りゆう</rt></ruby>"],
+            ["新しい", "<ruby>新<rt>あたら</rt></ruby>しい"],
+            ["支店", "<ruby>支店<rt>してん</rt></ruby>"],
+            ["予定", "<ruby>予定<rt>よてい</rt></ruby>"],
+            ["現在", "<ruby>現在<rt>げんざい</rt></ruby>"],
+            ["募集", "<ruby>募集<rt>ぼしゅう</rt></ruby>"],
+            ["市役所", "<ruby>市役所<rt>しやくしょ</rt></ruby>"],
+            ["建設工事", "<ruby>建設工事<rt>けんせつこうじ</rt></ruby>"],
+            ["会社", "<ruby>会社<rt>かいしゃ</rt></ruby>"],
+            ["個人情報", "<ruby>個人情報<rt>こじんじょうほう</rt></ruby>"],
+            ["厳重", "<ruby>厳重<rt>げんじゅう</rt></ruby>"],
+            ["管理", "<ruby>管理<rt>かんり</rt></ruby>"],
+            ["医師", "<ruby>医師<rt>いし</rt></ruby>"],
+            ["安静", "<ruby>安静<rt>あんせい</rt></ruby>"],
+            ["激しい", "<ruby>激<rt>はげ</rt></ruby>しい"],
+            ["運動", "<ruby>運動<rt>うんどう</rt></ruby>"],
+            ["控える", "<ruby>控<rt>ひか</rt></ruby>える"],
+            ["映画", "<ruby>映画<rt>えいが</rt></ruby>"],
+            ["予想", "<ruby>予想<rt>よそう</rt></ruby>"],
+            ["被害", "<ruby>被害<rt>ひがい</rt></ruby>"],
+            ["問題", "<ruby>問題<rt>もんだい</rt></ruby>"],
+            ["深刻", "<ruby>深刻<rt>しんこく</rt></ruby>"],
+            ["書類", "<ruby>書類<rt>しょるい</rt></ruby>"],
+            ["今日中", "<ruby>今日中<rt>きょうじゅう</rt></ruby>"],
+            ["提出", "<ruby>提出<rt>ていしゅつ</rt></ruby>"],
+            ["確認", "<ruby>確認<rt>かくにん</rt></ruby>"],
+            ["連絡", "<ruby>連絡<rt>れんらく</rt></ruby>"],
+            ["日程", "<ruby>日程<rt>にってい</rt></ruby>"],
+            ["返信", "<ruby>返信<rt>へんしん</rt></ruby>"],
+            ["生活習慣", "<ruby>生活習慣<rt>せいかつしゅうかん</rt></ruby>"],
+            ["詳しい", "<ruby>詳<rt>くわ</rt></ruby>しい"],
+            ["作家", "<ruby>作家<rt>さっか</rt></ruby>"],
+            ["作品", "<ruby>作品<rt>さくひん</rt></ruby>"],
+            ["海外", "<ruby>海外<rt>かいがい</rt></ruby>"],
+            ["紹介", "<ruby>紹介<rt>しょうかい</rt></ruby>"],
+            ["読者", "<ruby>読者<rt>どくしゃ</rt></ruby>"],
+            ["実際", "<ruby>実際<rt>じっさい</rt></ruby>"],
+            ["商品", "<ruby>商品<rt>しょうひん</rt></ruby>"],
+            ["感想", "<ruby>感想<rt>かんそう</rt></ruby>"],
+            ["購入者", "<ruby>購入者<rt>こうにゅうしゃ</rt></ruby>"],
+            ["意見", "<ruby>意見<rt>いけん</rt></ruby>"],
+            ["説明書", "<ruby>説明書<rt>せつめいしょ</rt></ruby>"],
+            ["用法", "<ruby>用法<rt>ようほう</rt></ruby>"],
+            ["用量", "<ruby>用量<rt>ようりょう</rt></ruby>"],
+            ["演奏", "<ruby>演奏<rt>えんそう</rt></ruby>"],
+            ["見事", "<ruby>見事<rt>みごと</rt></ruby>"],
+            ["会場", "<ruby>会場<rt>かいじょう</rt></ruby>"],
+            ["拍手", "<ruby>拍手<rt>はくしゅ</rt></ruby>"],
+            ["現地", "<ruby>現地<rt>げんち</rt></ruby>"],
+            ["言葉", "<ruby>言葉<rt>ことば</rt></ruby>"],
+            ["出来事", "<ruby>出来事<rt>できごと</rt></ruby>"],
+            ["突然", "<ruby>突然<rt>とつぜん</rt></ruby>"],
+            ["適切", "<ruby>適切<rt>てきせつ</rt></ruby>"],
+            ["高級店", "<ruby>高級店<rt>こうきゅうてん</rt></ruby>"],
+            ["満足", "<ruby>満足<rt>まんぞく</rt></ruby>"],
+            ["家族全員", "<ruby>家族全員<rt>かぞくぜんいん</rt></ruby>"],
+            ["食事", "<ruby>食事<rt>しょくじ</rt></ruby>"],
+            ["火災", "<ruby>火災<rt>かさい</rt></ruby>"],
+            ["発見", "<ruby>発見<rt>はっけん</rt></ruby>"],
+            ["危険", "<ruby>危険<rt>きけん</rt></ruby>"],
+            ["場所", "<ruby>場所<rt>ばしょ</rt></ruby>"],
+            ["消防署", "<ruby>消防署<rt>しょうぼうしょ</rt></ruby>"],
+            ["通報", "<ruby>通報<rt>つうほう</rt></ruby>"],
+            ["植物", "<ruby>植物<rt>しょくぶつ</rt></ruby>"],
+            ["手違い", "<ruby>手違<rt>てちが</rt></ruby>い"],
+            ["内容", "<ruby>内容<rt>ないよう</rt></ruby>"],
+            ["買い物", "<ruby>買<rt>か</rt></ruby>い<ruby>物<rt>もの</rt></ruby>"],
+            ["先生", "<ruby>先生<rt>せんせい</rt></ruby>"],
+            ["努力", "<ruby>努力<rt>どりょく</rt></ruby>"],
+            ["認めて", "<ruby>認<rt>みと</rt></ruby>めて"],
+            ["外国人観光客", "<ruby>外国人観光客<rt>がいこくじんかんこうきゃく</rt></ruby>"],
+            ["来月", "<ruby>来月<rt>らいげつ</rt></ruby>"],
+            ["制度", "<ruby>制度<rt>せいど</rt></ruby>"],
+            ["発表", "<ruby>発表<rt>はっぴょう</rt></ruby>"],
+            ["授業", "<ruby>授業<rt>じゅぎょう</rt></ruby>"],
+            ["教室", "<ruby>教室<rt>きょうしつ</rt></ruby>"],
+            ["会議室", "<ruby>会議室<rt>かいぎしつ</rt></ruby>"],
+            ["健康", "<ruby>健康<rt>けんこう</rt></ruby>"],
+            ["維持", "<ruby>維持<rt>いじ</rt></ruby>"],
+            ["適度", "<ruby>適度<rt>てきど</rt></ruby>"],
+            ["道路", "<ruby>道路<rt>どうろ</rt></ruby>"],
+            ["工事中", "<ruby>工事中<rt>こうじちゅう</rt></ruby>"],
+            ["通行止め", "<ruby>通行止<rt>つうこうど</rt></ruby>め"],
+            ["提出期限", "<ruby>提出期限<rt>ていしゅつきげん</rt></ruby>"],
+            ["一週間前", "<ruby>一週間前<rt>いっしゅうかんまえ</rt></ruby>"],
+            ["完成", "<ruby>完成<rt>かんせい</rt></ruby>"],
+            ["余裕", "<ruby>余裕<rt>よゆう</rt></ruby>"]
+        ];
+
+        function addFurigana(text) {
+            let result = text;
+            for (const [kanji, ruby] of FURIGANA_MAP) {
+                result = result.split(kanji).join(ruby);
+            }
+            return result;
+        }
+
+        // Complete 50 Questions Data
+        const ALL_QUESTIONS = [
+            { id: 1, part: 1, q: "日本語の会話力をもっと伸ばしたいので、今の勉強方法に加えて、（　）会話練習の時間を増やすことにした。", options: { A: "単に", B: "さらに", C: "とっくに", D: "せめて" }, answer: "B" },
+            { id: 2, part: 1, q: "会議で使う資料がまだ届いていません。申し訳ありませんが、できるだけ（　）送っていただけますか。", options: { A: "しばしば", B: "事前に", C: "至急", D: "当分" }, answer: "C" },
+            { id: 3, part: 1, q: "最初は難しかったが、毎日練習しているうちに、少しずつ日本語が（　）口から出るようになった。", options: { A: "自然に", B: "たまたま", C: "単に", D: "即座に" }, answer: "A" },
+            { id: 4, part: 1, q: "この地域では、冬になると雪が（　）降るため、車の運転には注意が必要だ。", options: { A: "とっくに", B: "せめて", C: "たっぷり", D: "しばしば" }, answer: "D" },
+            { id: 5, part: 1, q: "インターネットの情報だけでは分からなかったので、担当者から（　）話を聞いてみた。", options: { A: "近々", B: "直に", C: "常に", D: "だいぶ" }, answer: "B" },
+            { id: 6, part: 1, q: "当日の混乱を防ぐため、参加者には集合場所と時間を（　）知らせておいた。", options: { A: "事前に", B: "即座に", C: "とっくに", D: "存分に" }, answer: "A" },
+            { id: 7, part: 1, q: "初めてこの絵を見たとき、その色使いの美しさに（　）感動した。", options: { A: "単に", B: "当分", C: "実に", D: "たびたび" }, answer: "C" },
+            { id: 8, part: 1, q: "忙しくて旅行に行けないとしても、（　）一日くらいは休みを取りたい。", options: { A: "さらに", B: "せめて", C: "常に", D: "たまたま" }, answer: "B" },
+            { id: 9, part: 1, q: "子供のころに見た事故の光景が、今でも（　）記憶に残っている。", options: { A: "たまたま", B: "たっぷり", C: "鮮明に", D: "単に" }, answer: "C" },
+            { id: 10, part: 1, q: "彼は質問の意味を理解すると、（　）答えを返した。", options: { A: "即座に", B: "当分", C: "近々", D: "しばしば" }, answer: "A" },
+            { id: 11, part: 1, q: "初めての仕事なので、まだ完璧ではないが、（　）工夫して進めている。", options: { A: "とっくに", B: "それなりに", C: "至急", D: "直ちに" }, answer: "B" },
+            { id: 12, part: 1, q: "久しぶりの休暇なので、日ごろの忙しさを忘れて、旅行を（　）楽しみたい。", options: { A: "事前に", B: "単に", C: "たまたま", D: "存分に" }, answer: "D" },
+            { id: 13, part: 1, q: "地震が発生した場合は、係員の指示に従って（　）建物の外へ避難してください。", options: { A: "直ちに", B: "しばしば", C: "それなりに", D: "近々" }, answer: "A" },
+            { id: 14, part: 1, q: "この料理をおいしく仕上げるには、ソースを（　）かけるのがポイントだ。", options: { A: "直に", B: "とっくに", C: "たっぷり", D: "常に" }, answer: "C" },
+            { id: 15, part: 1, q: "彼は約束の時間に遅れることが多く、今回もまた遅刻した。こういうことが（　）あるので困っている。", options: { A: "実に", B: "たびたび", C: "せめて", D: "自然に" }, answer: "B" },
+            { id: 16, part: 1, q: "昨日、駅で高校時代の友人に（　）会ったので、近くの喫茶店で話をした。", options: { A: "たまたま", B: "至急", C: "直ちに", D: "たっぷり" }, answer: "A" },
+            { id: 17, part: 1, q: "彼が反対しているのは、（　）値段が高いという理由だけではないと思う。", options: { A: "実に", B: "常に", C: "単に", D: "近々" }, answer: "C" },
+            { id: 18, part: 1, q: "この町は、私が初めて来た10年前と比べて、（　）変わった。", options: { A: "せめて", B: "だいぶ", C: "事前に", D: "直に" }, answer: "B" },
+            { id: 19, part: 1, q: "新しい支店が（　）オープンする予定なので、現在スタッフを募集している。", options: { A: "当分", B: "とっくに", C: "しばしば", D: "近々" }, answer: "D" },
+            { id: 20, part: 1, q: "（　）、この建物は昔、市役所として使われていたそうです。", options: { A: "ちなみに", B: "即座に", C: "存分に", D: "せめて" }, answer: "A" },
+            { id: 21, part: 1, q: "新しい駅の建設工事は、予定どおり（　）進んでいる。", options: { A: "たまたま", B: "着々と", C: "単に", D: "たっぷり" }, answer: "B" },
+            { id: 22, part: 1, q: "この会社では、お客様の個人情報を（　）厳重に管理している。", options: { A: "近々", B: "当分", C: "常に", D: "とっくに" }, answer: "C" },
+            { id: 23, part: 1, q: "医師から安静にするように言われたので、（　）激しい運動は控えるつもりだ。", options: { A: "当分", B: "即座に", C: "直に", D: "さらに" }, answer: "A" },
+            { id: 24, part: 1, q: "彼がその映画を見たかどうか聞いたら、「そんなの（　）見たよ」と言われた。", options: { A: "さらに", B: "事前に", C: "とっくに", D: "自然に" }, answer: "C" },
+            { id: 25, part: 1, q: "予想していたよりも被害は大きく、問題は（　）深刻になっている。", options: { A: "せめて", B: "さらに", C: "たまたま", D: "それなりに" }, answer: "B" },
+            { id: 26, part: 2, q: "この書類は今日中に提出する必要があります。確認が終わり次第、（　）担当者に連絡してください。", options: { A: "存分に", B: "たびたび", C: "直ちに", D: "当分" }, answer: "C" },
+            { id: 27, part: 2, q: "お忙しいところ申し訳ありませんが、会議の日程について（　）ご返信いただけますか。", options: { A: "至急", B: "常に", C: "たっぷり", D: "自然に" }, answer: "A" },
+            { id: 28, part: 2, q: "彼女は日本に長く住んでいるので、日本の生活習慣について（　）詳しい。", options: { A: "たまたま", B: "とっくに", C: "近々", D: "それなりに" }, answer: "D" },
+            { id: 29, part: 2, q: "この作家の作品は、海外でも（　）紹介されており、多くの読者に親しまれている。", options: { A: "せめて", B: "しばしば", C: "直ちに", D: "単に" }, answer: "B" },
+            { id: 30, part: 2, q: "実際に商品を使った人の感想を知りたかったので、購入者から（　）意見を聞いた。", options: { A: "直に", B: "当分", C: "常に", D: "だいぶ" }, answer: "A" },
+            { id: 31, part: 2, q: "この薬を飲む前に、説明書をよく読んで、用法と用量を（　）確認してください。", options: { A: "たまたま", B: "存分に", C: "事前に", D: "とっくに" }, answer: "C" },
+            { id: 32, part: 2, q: "彼の演奏は（　）見事で、会場にいた人々は思わず拍手を送った。", options: { A: "実に", B: "単に", C: "当分", D: "近々" }, answer: "A" },
+            { id: 33, part: 2, q: "せっかく海外に来たのだから、（　）現地の人と日本語以外の言葉でも話してみたい。", options: { A: "直ちに", B: "せめて", C: "たびたび", D: "常に" }, answer: "B" },
+            { id: 34, part: 2, q: "あのときの出来事は、何年たっても忘れられないほど（　）覚えている。", options: { A: "たっぷり", B: "とっくに", C: "鮮明に", D: "至急" }, answer: "C" },
+            { id: 35, part: 2, q: "彼女は突然の質問にも慌てず、（　）適切な答えを出した。", options: { A: "即座に", B: "当分", C: "しばしば", D: "近々" }, answer: "A" },
+            { id: 36, part: 2, q: "この店の料理は高級店ほどではないが、値段を考えれば（　）満足できる内容だ。", options: { A: "直ちに", B: "それなりに", C: "たまたま", D: "事前に" }, answer: "B" },
+            { id: 37, part: 2, q: "今日は久しぶりに家族全員がそろったので、食事と会話を（　）楽しんだ。", options: { A: "単に", B: "近々", C: "存分に", D: "至急" }, answer: "C" },
+            { id: 38, part: 2, q: "火災を発見した場合は、危険な場所に近づかず、（　）消防署に通報してください。", options: { A: "たびたび", B: "直ちに", C: "それなりに", D: "自然に" }, answer: "B" },
+            { id: 39, part: 2, q: "この植物は水を（　）与えすぎると、根が腐ってしまうことがある。", options: { A: "たっぷり", B: "とっくに", C: "せめて", D: "常に" }, answer: "A" },
+            { id: 40, part: 2, q: "彼は仕事の進み具合を（　）確認しているので、大きな問題が起きる前に対応できる。", options: { A: "たまたま", B: "近々", C: "常に", D: "単に" }, answer: "C" },
+            { id: 41, part: 2, q: "申し訳ありません。こちらの手違いで、同じ内容のメールを（　）送ってしまいました。", options: { A: "たびたび", B: "実に", C: "直に", D: "せめて" }, answer: "A" },
+            { id: 42, part: 2, q: "買い物に出かけたら、（　）昔の先生に会った。まさかこんな場所で会うとは思わなかった。", options: { A: "事前に", B: "たまたま", C: "至急", D: "着々と" }, answer: "B" },
+            { id: 43, part: 2, q: "彼は（　）お金が欲しいのではなく、自分の努力を認めてもらいたいのだ。", options: { A: "さらに", B: "だいぶ", C: "単に", D: "たっぷり" }, answer: "C" },
+            { id: 44, part: 2, q: "この地域では、ここ数年で外国人観光客の数が（　）増えている。", options: { A: "だいぶ", B: "とっくに", C: "直に", D: "せめて" }, answer: "A" },
+            { id: 45, part: 2, q: "来月から新しい制度が始まるため、詳しい内容は（　）発表される予定だ。", options: { A: "近々", B: "当分", C: "しばしば", D: "たまたま" }, answer: "A" },
+            { id: 46, part: 2, q: "（　）、明日の授業はいつもの教室ではなく、3階の会議室で行います。", options: { A: "存分に", B: "ちなみに", C: "即座に", D: "とっくに" }, answer: "B" },
+            { id: 47, part: 2, q: "会社の新しいプロジェクトは、問題もなく（　）進んでいる。", options: { A: "自然に", B: "たっぷり", C: "着々と", D: "単に" }, answer: "C" },
+            { id: 48, part: 2, q: "健康を維持するためには、（　）適度な運動をすることが大切だ。", options: { A: "常に", B: "たまたま", C: "近々", D: "とっくに" }, answer: "A" },
+            { id: 49, part: 2, q: "この道路は工事中のため、（　）通行止めになるそうです。", options: { A: "直に", B: "当分", C: "実に", D: "即座に" }, answer: "B" },
+            { id: 50, part: 2, q: "そのレポートは提出期限の一週間前に（　）完成していたので、余裕を持って確認できた。", options: { A: "しばしば", B: "せめて", C: "とっくに", D: "さらに" }, answer: "C" }
+        ];
+
+        // App State
+        let activeQuestions = [...ALL_QUESTIONS];
+        let currentIndex = 0;
+        let userAnswers = {}; // key: question.id, value: 'A'|'B'|'C'|'D'
+        let furiganaEnabled = true;
+
+        function toggleFurigana() {
+            furiganaEnabled = !furiganaEnabled;
+            document.body.classList.toggle('hide-furigana', !furiganaEnabled);
+            const status = document.getElementById('furiganaStatus');
+            const btn = document.getElementById('furiganaToggle');
+            if (furiganaEnabled) {
+                status.textContent = 'ON';
+                btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100';
+            } else {
+                status.textContent = 'OFF';
+                btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
+            }
+        }
+
+        function applyFilter() {
+            const val = document.getElementById('sectionFilter').value;
+            if (val === 'part1') {
+                activeQuestions = ALL_QUESTIONS.filter(q => q.part === 1);
+            } else if (val === 'part2') {
+                activeQuestions = ALL_QUESTIONS.filter(q => q.part === 2);
+            } else {
+                activeQuestions = [...ALL_QUESTIONS];
+            }
+            currentIndex = 0;
+            userAnswers = {};
+            backToQuiz();
+            renderQuestion();
+            renderNavigator();
+        }
+
+        function shuffleQuiz() {
+            for (let i = activeQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [activeQuestions[i], activeQuestions[j]] = [activeQuestions[j], activeQuestions[i]];
+            }
+            currentIndex = 0;
+            renderQuestion();
+            renderNavigator();
+        }
+
+        function selectAnswer(choice) {
+            const q = activeQuestions[currentIndex];
+            if (userAnswers[q.id]) return; // Prevent changing after answering
+            userAnswers[q.id] = choice;
+            updateStats();
+            renderQuestion();
+            renderNavigator();
+        }
+
+        function updateStats() {
+            let correct = 0;
+            let wrong = 0;
+            activeQuestions.forEach(q => {
+                if (userAnswers[q.id]) {
+                    if (userAnswers[q.id] === q.answer) correct++;
+                    else wrong++;
+                }
+            });
+            document.getElementById('scoreCorrect').textContent = correct;
+            document.getElementById('scoreWrong').textContent = wrong;
+
+            const answeredCount = correct + wrong;
+            const percent = activeQuestions.length ? (answeredCount / activeQuestions.length) * 100 : 0;
+            document.getElementById('progressBar').style.width = `${percent}%`;
+        }
+
+        function renderQuestion() {
+            const q = activeQuestions[currentIndex];
+            const selected = userAnswers[q.id];
+
+            document.getElementById('questionCounter').textContent = `Question ${currentIndex + 1} of ${activeQuestions.length}`;
+            document.getElementById('questionBadge').textContent = `Q${q.id}`;
+            document.getElementById('partBadge').textContent = `Part ${q.part}`;
+
+            // Format sentence with Furigana & blank highlight
+            let sentenceHtml = addFurigana(q.q);
+            if (selected) {
+                sentenceHtml = sentenceHtml.replace(
+                    '（　）',
+                    `<span class="inline-block px-2 py-0.5 mx-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold border border-emerald-300">${addFurigana(q.options[q.answer])}</span>`
+                );
+            } else {
+                sentenceHtml = sentenceHtml.replace(
+                    '（　）',
+                    `<span class="inline-block w-20 border-b-2 border-indigo-400 text-center text-indigo-400 mx-1">　</span>`
+                );
+            }
+            document.getElementById('questionText').innerHTML = sentenceHtml;
+
+            // Render Options
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+
+            ['A', 'B', 'C', 'D'].forEach(key => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                let btnClass = 'w-full text-left px-4 py-3.5 rounded-xl border-2 font-medium transition flex items-center gap-3 jp-text ';
+
+                if (!selected) {
+                    btnClass += 'border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50 text-slate-800 cursor-pointer';
+                } else {
+                    btnClass += 'cursor-default ';
+                    if (key === q.answer) {
+                        btnClass += 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
+                    } else if (key === selected && key !== q.answer) {
+                        btnClass += 'border-rose-400 bg-rose-50 text-rose-800';
+                    } else {
+                        btnClass += 'border-slate-100 bg-slate-50 text-slate-400';
+                    }
+                }
+
+                btn.className = btnClass;
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${
+                        selected && key === q.answer
+                            ? 'bg-emerald-500 text-white'
+                            : selected && key === selected
+                            ? 'bg-rose-500 text-white'
+                            : 'bg-slate-100 text-slate-600'
+                    }">${key}</span>
+                    <span class="text-base sm:text-lg">${addFurigana(q.options[key])}</span>
+                `;
+                if (!selected) {
+                    btn.onclick = () => selectAnswer(key);
+                }
+                optionsContainer.appendChild(btn);
+            });
+
+            // Feedback Banner with Nepali explanations for all 4 options
+            const feedbackBanner = document.getElementById('feedbackBanner');
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const nepaliExplanations = document.getElementById('nepaliExplanations');
+
+            if (selected) {
+                const isCorrect = selected === q.answer;
+                feedbackBanner.classList.remove('hidden');
+                feedbackBanner.className = `mt-6 p-4 sm:p-5 rounded-xl border ${
+                    isCorrect ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
+                }`;
+
+                feedbackTitle.innerHTML = isCorrect
+                    ? `✓ सही उत्तर! (Correct!) — <strong>${q.answer}. ${q.options[q.answer]}</strong>`
+                    : `✗ गलत उत्तर (Incorrect) — सही उत्तर: <strong>${q.answer}. ${q.options[q.answer]}</strong>`;
+
+                nepaliExplanations.innerHTML = ['A', 'B', 'C', 'D'].map(key => {
+                    const word = q.options[key];
+                    const meaning = ADVERB_NEPALI[word] || '';
+                    const isAns = key === q.answer;
+                    return `
+                        <div class="flex items-start gap-2 px-3 py-2 rounded-lg ${isAns ? 'bg-white/90 border border-emerald-300 font-semibold text-emerald-900' : 'bg-white/50 text-slate-700'}">
+                            <span class="font-bold flex-shrink-0">${key}. ${word}</span>
+                            <span class="text-slate-500">—</span>
+                            <span>${meaning}</span>
+                            ${isAns ? '<span class="ml-auto text-xs bg-emerald-600 text-white px-2 py-0.5 rounded-full flex-shrink-0">सही</span>' : ''}
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                feedbackBanner.classList.add('hidden');
+            }
+
+            // Navigation buttons state
+            document.getElementById('prevBtn').disabled = currentIndex === 0;
+            const isLast = currentIndex === activeQuestions.length - 1;
+            document.getElementById('nextBtn').classList.toggle('hidden', isLast);
+            document.getElementById('finishBtn').classList.toggle('hidden', !isLast);
+
+            updateStats();
+        }
+
+        function renderNavigator() {
+            const grid = document.getElementById('navigatorGrid');
+            grid.innerHTML = '';
+            activeQuestions.forEach((q, idx) => {
+                const btn = document.createElement('button');
+                const ans = userAnswers[q.id];
+                let cls = 'h-8 rounded-lg text-xs font-bold transition flex items-center justify-center ';
+
+                if (idx === currentIndex) {
+                    cls += 'ring-2 ring-indigo-600 ring-offset-1 ';
+                }
+
+                if (ans) {
+                    cls += ans === q.answer
+                        ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                        : 'bg-rose-500 text-white hover:bg-rose-600';
+                } else {
+                    cls += 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+                }
+
+                btn.className = cls;
+                btn.textContent = q.id;
+                btn.onclick = () => {
+                    currentIndex = idx;
+                    renderQuestion();
+                    renderNavigator();
+                };
+                grid.appendChild(btn);
+            });
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderQuestion();
+                renderNavigator();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentIndex < activeQuestions.length - 1) {
+                currentIndex++;
+                renderQuestion();
+                renderNavigator();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quizView').classList.add('hidden');
+            document.getElementById('resultsView').classList.remove('hidden');
+
+            let correct = 0;
+            activeQuestions.forEach(q => {
+                if (userAnswers[q.id] === q.answer) correct++;
+            });
+
+            const total = activeQuestions.length;
+            const percent = total ? Math.round((correct / total) * 100) : 0;
+
+            document.getElementById('finalScore').textContent = `${correct}/${total}`;
+            document.getElementById('finalPercent').textContent = `${percent}%`;
+
+            renderReview();
+        }
+
+        function renderReview() {
+            const list = document.getElementById('reviewList');
+            list.innerHTML = '';
+
+            activeQuestions.forEach(q => {
+                const choice = userAnswers[q.id];
+                const isCorrect = choice === q.answer;
+                const row = document.createElement('div');
+                row.className = 'p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+
+                const filledSentence = addFurigana(q.q).replace(
+                    '（　）',
+                    `<strong class="text-indigo-600">(${addFurigana(q.options[q.answer])})</strong>`
+                );
+
+                row.innerHTML = `
+                    <div class="flex-1">
+                        <div class="flex items-center space-x-2 mb-1">
+                            <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">#${q.id}</span>
+                            <span class="text-xs font-semibold ${isCorrect ? 'text-emerald-600' : 'text-rose-600'}">
+                                ${isCorrect ? '✓ Correct' : choice ? '✗ Incorrect' : '• Unanswered'}
+                            </span>
+                        </div>
+                        <p class="text-sm sm:text-base text-slate-800 jp-text leading-relaxed">${filledSentence}</p>
+                        <p class="text-xs text-slate-500 mt-1.5">
+                            ${['A', 'B', 'C', 'D'].map(k => `<span class="mr-3 inline-block ${k === q.answer ? 'text-emerald-700 font-semibold' : ''}"><strong>${k}.</strong> ${q.options[k]} (${ADVERB_NEPALI[q.options[k]] || ''})</span>`).join('')}
+                        </p>
+                    </div>
+                    <div class="flex-shrink-0 text-xs sm:text-sm space-y-1 sm:text-right bg-slate-50 sm:bg-transparent p-3 sm:p-0 rounded-lg">
+                        <div class="text-slate-600">Answer: <strong class="text-emerald-700 jp-text">${q.answer}. ${addFurigana(q.options[q.answer])}</strong></div>
+                        ${!isCorrect && choice ? `<div class="text-slate-500">Yours: <span class="text-rose-600 line-through jp-text">${choice}. ${addFurigana(q.options[choice])}</span></div>` : ''}
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function backToQuiz() {
+            document.getElementById('resultsView').classList.add('hidden');
+            document.getElementById('quizView').classList.remove('hidden');
+        }
+
+        function restartQuiz() {
+            userAnswers = {};
+            currentIndex = 0;
+            backToQuiz();
+            renderQuestion();
+            renderNavigator();
+        }
+
+        // Initialize on load
+        window.onload = function () {
+            renderQuestion();
+            renderNavigator();
+        };
+    </script>
+</body>
+</html>
